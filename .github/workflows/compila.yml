@@ -88,9 +88,13 @@ jobs:
           ditto "dist/Anonimizzatore AI.app" "dmg/Anonimizzatore AI/Anonimizzatore AI.app"
           cp LICENSE LICENZE_TERZE_PARTI.md "dmg/Anonimizzatore AI/"
           printf '%s\n' "Anonimizzatore AI" "" \
-            "Trascina la cartella 'Anonimizzatore AI' dove vuoi tenerla (es. Documenti) e apri l'app." \
-            "Il database anonimizzatore.db viene creato nella stessa cartella dell'app." \
-            "Prima apertura: tasto destro sull'app > Apri, oppure Impostazioni di Sistema > Privacy e sicurezza > Apri comunque." \
+            "1. Trascina la cartella 'Anonimizzatore AI' in Documenti." \
+            "2. Prima apertura (una volta sola): apri il Terminale, incolla questa riga e premi Invio:" \
+            "   xattr -dr com.apple.quarantine ~/Documents/\"Anonimizzatore AI\"" \
+            "   (se la cartella e' altrove: scrivi xattr -dr com.apple.quarantine e uno spazio, trascina la cartella nel Terminale, Invio)" \
+            "3. Apri Anonimizzatore AI.app con doppio clic." \
+            "" \
+            "Il database anonimizzatore.db viene creato nella stessa cartella dell'app: non condividerlo." \
             "Software libero, licenza AGPL-3.0: https://github.com/ddallago/anonimizzatore-ai" > "dmg/Anonimizzatore AI/LEGGIMI.txt"
           for i in 1 2 3 4 5; do
             hdiutil create -volname "Anonimizzatore AI" -srcfolder dmg -ov -format UDZO "Anonimizzatore-AI-Mac.dmg" && break

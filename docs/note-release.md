@@ -1,7 +1,14 @@
 ## Scarica
 
 - **Mac con chip Apple (M1, M2, M3, M4…)**: `Anonimizzatore-AI-Mac.dmg`
-  Apri il .dmg e trascina la cartella dove vuoi tenerla. La prima volta: tasto destro sull'app → **Apri**, oppure Impostazioni di Sistema → Privacy e sicurezza → **Apri comunque**.
+  1. Apri il .dmg e trascina la cartella **Anonimizzatore AI** in **Documenti**.
+  2. Sblocca l'app una volta sola: apri il **Terminale**, incolla questa riga e premi Invio:
+     ```
+     xattr -dr com.apple.quarantine ~/Documents/"Anonimizzatore AI"
+     ```
+  3. Apri **Anonimizzatore AI.app** con doppio clic.
+
+  Serve perché l'app non è firmata da Apple; su macOS 15 e successivi "tasto destro → Apri" non funziona più.
 - **Windows 10/11 a 64 bit**: `Anonimizzatore-AI-Windows.zip`
   Estrai lo zip e fai doppio clic su `Anonimizzatore AI.exe`. La prima volta: **Ulteriori informazioni** → **Esegui comunque**.
 

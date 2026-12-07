@@ -15,10 +15,29 @@ Vai in **[Releases](https://github.com/ddallago/anonimizzatore-ai/releases)** e 
 
 | Sistema | File | Come si apre |
 |---|---|---|
-| Mac con chip Apple (M1, M2, M3, M4…) | `Anonimizzatore-AI-Mac.dmg` | Apri il .dmg, trascina la cartella dove vuoi tenerla. La prima volta: tasto destro sull'app → **Apri**, oppure Impostazioni di Sistema → Privacy e sicurezza → **Apri comunque**. |
+| Mac con chip Apple (M1, M2, M3, M4…) | `Anonimizzatore-AI-Mac.dmg` | Trascina la cartella in Documenti e sbloccala una volta col Terminale (istruzioni qui sotto). |
 | Windows 10/11 a 64 bit | `Anonimizzatore-AI-Windows.zip` | Estrai lo zip e fai doppio clic su `Anonimizzatore AI.exe`. La prima volta: **Ulteriori informazioni** → **Esegui comunque**. |
 
-Gli avvisi alla prima apertura compaiono perché l'app non è firmata con un certificato a pagamento. Il codice è tutto qui, puoi controllarlo.
+### Mac: prima apertura senza il blocco di macOS
+
+L'app non è firmata con un certificato Apple a pagamento, quindi macOS la blocca al primo avvio. Lo sblocco si fa una volta sola:
+
+1. Apri `Anonimizzatore-AI-Mac.dmg` e trascina la cartella **Anonimizzatore AI** in **Documenti** (o dove vuoi tenerla).
+2. Apri il **Terminale** (Spotlight: Cmd + spazio, scrivi *Terminale*, Invio).
+3. Copia e incolla questa riga e premi Invio:
+   ```
+   xattr -dr com.apple.quarantine ~/Documents/"Anonimizzatore AI"
+   ```
+   Se hai messo la cartella da un'altra parte: scrivi `xattr -dr com.apple.quarantine ` (con lo spazio finale), trascina la cartella nella finestra del Terminale e premi Invio.
+4. Ora apri **Anonimizzatore AI.app** con un normale doppio clic. Il comando non mostra niente: è normale.
+
+Il comando toglie solo il segno "scaricato da Internet" da questa cartella. Su macOS 15 e successivi il vecchio trucco "tasto destro → Apri" non funziona più.
+
+### Windows: prima apertura
+
+Se compare «Windows ha protetto il PC», clicca **Ulteriori informazioni** → **Esegui comunque**. Succede solo la prima volta.
+
+Gli avvisi compaiono perché le app non sono firmate con un certificato a pagamento. Il codice è tutto qui, puoi controllarlo.
 
 ## Come si usa
 

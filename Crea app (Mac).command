@@ -50,8 +50,10 @@ cp "$DIR/LICENSE" "$DIR/LICENZE_TERZE_PARTI.md" "$STAGE/" 2>/dev/null
 cat > "$STAGE/LEGGIMI.txt" <<'TXT'
 Anonimizzatore AI
 
-Trascina l'intera cartella "Anonimizzatore AI" dove vuoi tenerla
-(es. Documenti) e apri l'app con doppio clic.
+1. Trascina la cartella "Anonimizzatore AI" in Documenti.
+2. Prima apertura (una volta sola): apri il Terminale, incolla questa riga e premi Invio:
+   xattr -dr com.apple.quarantine ~/Documents/"Anonimizzatore AI"
+3. Apri l'app con doppio clic.
 Il database (anonimizzatore.db) viene creato nella stessa cartella dell'app:
 se sposti la cartella, sposta anche il database insieme all'app.
 Software libero, licenza AGPL-3.0: https://github.com/ddallago/anonimizzatore-ai
