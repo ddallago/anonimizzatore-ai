@@ -3,7 +3,6 @@ name: Compila app Mac e Windows
 on:
   push:
     branches: [main]
-    tags: ["v*"]
   workflow_dispatch:
 
 permissions:
@@ -143,7 +142,7 @@ jobs:
 
   release:
     name: Bozza di release
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.ref == 'refs/heads/main'
     needs: [mac, windows]
     runs-on: ubuntu-latest
     steps:
@@ -152,9 +151,18 @@ jobs:
         with:
           path: pacchetti
           merge-multiple: true
-      - name: Crea la bozza
+      - name: Crea o aggiorna la bozza della versione
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" pacchetti/* -R "$GITHUB_REPOSITORY" --draft \
-            --title "Anonimizzatore AI $GITHUB_REF_NAME" --notes-file docs/note-release.md
+          VER=$(python3 -c "import re;print(re.search(r'VERSIONE = \"([^\"]+)\"', open('app/motore.py').read()).group(1))")
+          TAG="v$VER"
+          STATO=$(gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json isDraft -q .isDraft 2>/dev/null || echo "assente")
+          if [ "$STATO" = "assente" ]; then
+            gh release create "$TAG" pacchetti/* -R "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" \
+              --title "Anonimizzatore AI $TAG" --notes-file docs/note-release.md
+          elif [ "$STATO" = "true" ]; then
+            gh release upload "$TAG" pacchetti/* -R "$GITHUB_REPOSITORY" --clobber
+          else
+            echo "La versione $TAG e' gia' pubblicata: non la tocco. Aumenta VERSIONE in app/motore.py per una nuova release."
+          fi
