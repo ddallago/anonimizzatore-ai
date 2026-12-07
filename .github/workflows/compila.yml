@@ -1,0 +1,156 @@
+name: Compila app Mac e Windows
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  TAG_MODELLO: modello-rizzo-pii-int8
+
+jobs:
+  modello:
+    name: Modello Rizzo-PII (int8)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Il modello è già pubblicato?
+        id: c
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$TAG_MODELLO" -R "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' | grep -q model_int8.onnx; then
+            echo "esiste=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "esiste=0" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-python@v5
+        if: steps.c.outputs.esiste == '0'
+        with:
+          python-version: "3.12"
+      - name: Prepara e pubblica il modello
+        if: steps.c.outputs.esiste == '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pip install huggingface_hub onnx onnxruntime
+          python strumenti/prepara_modello.py modello
+          cat > note.md <<'TXT'
+          Modello per il riconoscimento automatico di nomi, aziende, indirizzi e altri dati personali.
+
+          Origine: [rizzoaiacademy/rizzo-pii-0.3B](https://huggingface.co/rizzoaiacademy/rizzo-pii-0.3B), licenza MIT, © 2026 Simone Rizzo – Rizzo AI Academy.
+          Questa è la versione ONNX quantizzata a int8, rifatta con `strumenti/prepara_modello.py`.
+          Le app compilate lo contengono già: serve scaricarlo solo se usi la versione script.
+          TXT
+          gh release create "$TAG_MODELLO" modello/model_int8.onnx modello/tokenizer.json modello/config.json \
+            -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Modello Rizzo-PII int8 (per la versione script)" --notes-file note.md --latest=false
+
+  mac:
+    name: App Mac (Apple Silicon)
+    needs: modello
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Librerie
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r app/requirements-mac.txt pyinstaller
+      - name: Modello
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download "$TAG_MODELLO" -R "$GITHUB_REPOSITORY" -D app/modelli/rizzo-pii -p model_int8.onnx -p tokenizer.json --clobber
+      - name: Prova del motore
+        run: python strumenti/prova_motore.py
+      - name: Compila
+        run: |
+          python -m PyInstaller --noconfirm --windowed --name "Anonimizzatore AI" \
+            --osx-bundle-identifier it.diegodallago.anonimizzatoreai \
+            --icon app/icona.png --paths app \
+            --collect-all pymupdf --collect-all tkinterdnd2 --collect-all ocrmac \
+            --collect-all onnxruntime --collect-all tokenizers \
+            --hidden-import fitz --hidden-import Vision --hidden-import Quartz --hidden-import Foundation --hidden-import objc \
+            --add-data "app/modelli:modelli" \
+            app/anonimizzatore.py
+      - name: Crea il .dmg
+        run: |
+          mkdir -p "dmg/Anonimizzatore AI"
+          ditto "dist/Anonimizzatore AI.app" "dmg/Anonimizzatore AI/Anonimizzatore AI.app"
+          cp LICENSE LICENZE_TERZE_PARTI.md "dmg/Anonimizzatore AI/"
+          printf '%s\n' "Anonimizzatore AI" "" \
+            "Trascina la cartella 'Anonimizzatore AI' dove vuoi tenerla (es. Documenti) e apri l'app." \
+            "Il database anonimizzatore.db viene creato nella stessa cartella dell'app." \
+            "Prima apertura: tasto destro sull'app > Apri, oppure Impostazioni di Sistema > Privacy e sicurezza > Apri comunque." \
+            "Software libero, licenza AGPL-3.0: https://github.com/ddallago/anonimizzatore-ai" > "dmg/Anonimizzatore AI/LEGGIMI.txt"
+          for i in 1 2 3 4 5; do
+            hdiutil create -volname "Anonimizzatore AI" -srcfolder dmg -ov -format UDZO "Anonimizzatore-AI-Mac.dmg" && break
+            sleep 5
+          done
+          ls -la Anonimizzatore-AI-Mac.dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Anonimizzatore-AI-Mac
+          path: Anonimizzatore-AI-Mac.dmg
+
+  windows:
+    name: App Windows (64 bit)
+    needs: modello
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          architecture: x64
+      - name: Librerie
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r app/requirements-win.txt pyinstaller
+      - name: Modello
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download $env:TAG_MODELLO -R $env:GITHUB_REPOSITORY -D app/modelli/rizzo-pii -p model_int8.onnx -p tokenizer.json --clobber
+      - name: Prova del motore
+        run: python strumenti/prova_motore.py
+      - name: Compila
+        run: |
+          python -m PyInstaller --noconfirm --windowed --name "Anonimizzatore AI" `
+            --icon app/icona.png --paths app `
+            --collect-all pymupdf --collect-all tkinterdnd2 --collect-all rapidocr_onnxruntime `
+            --collect-all onnxruntime --collect-all tokenizers --hidden-import fitz `
+            --add-data "app/modelli;modelli" `
+            app/anonimizzatore.py
+      - name: Crea lo .zip
+        run: |
+          Copy-Item LICENSE, LICENZE_TERZE_PARTI.md "dist/Anonimizzatore AI/"
+          Compress-Archive -Path "dist/Anonimizzatore AI" -DestinationPath "Anonimizzatore-AI-Windows.zip"
+          Get-Item Anonimizzatore-AI-Windows.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Anonimizzatore-AI-Windows
+          path: Anonimizzatore-AI-Windows.zip
+
+  release:
+    name: Bozza di release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [mac, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: pacchetti
+          merge-multiple: true
+      - name: Crea la bozza
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" pacchetti/* -R "$GITHUB_REPOSITORY" --draft \
+            --title "Anonimizzatore AI $GITHUB_REF_NAME" --notes-file docs/note-release.md

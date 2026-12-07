@@ -1,0 +1,26 @@
+# Dati veri: non vanno MAI nel repository
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*_ANON.*
+*_RIPRISTINATO.*
+
+# Modello (si scarica dalla release modello-rizzo-pii-int8)
+app/modelli/rizzo-pii/*.onnx
+app/modelli/rizzo-pii/*.onnx_data
+app/modelli/rizzo-pii/tokenizer.json
+app/modelli/rizzo-pii/*.part
+
+# Compilazione
+build/
+dist/
+dmg/
+*.spec
+App Mac/
+App Windows/
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
+Thumbs.db

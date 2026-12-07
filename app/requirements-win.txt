@@ -1,0 +1,8 @@
+pymupdf==1.26.7
+lxml
+pillow
+rapidocr_onnxruntime
+tkinterdnd2
+onnxruntime
+tokenizers
+numpy
