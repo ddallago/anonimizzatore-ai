@@ -76,7 +76,7 @@ jobs:
         run: |
           python -m PyInstaller --noconfirm --windowed --name "Anonimizzatore AI" \
             --osx-bundle-identifier it.diegodallago.anonimizzatoreai \
-            --icon app/icona.png --paths app \
+            --icon app/icona.icns --paths app --add-data "app/icona.png:." \
             --collect-all pymupdf --collect-all tkinterdnd2 --collect-all ocrmac \
             --collect-all onnxruntime --collect-all tokenizers \
             --hidden-import fitz --hidden-import Vision --hidden-import Quartz --hidden-import Foundation --hidden-import objc \
@@ -129,7 +129,7 @@ jobs:
       - name: Compila
         run: |
           python -m PyInstaller --noconfirm --windowed --name "Anonimizzatore AI" `
-            --icon app/icona.png --paths app `
+            --icon app/icona.ico --paths app --add-data "app/icona.png;." `
             --collect-all pymupdf --collect-all tkinterdnd2 --collect-all rapidocr_onnxruntime `
             --collect-all onnxruntime --collect-all tokenizers --hidden-import fitz `
             --add-data "app/modelli;modelli" `

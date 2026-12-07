@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <clipPath id="sfondo"><rect x="100" y="100" width="824" height="824" rx="185"/></clipPath>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="#1B2E5A"/>
+  <g clip-path="url(#sfondo)">
+    <path d="M 232 960 C 232 735 360 640 512 640 C 664 640 792 735 792 960 Z" fill="#FFFFFF"/>
+    <circle cx="512" cy="430" r="168" fill="#FFFFFF" stroke="#1B2E5A" stroke-width="26"/>
+    <rect x="284" y="372" width="456" height="104" rx="26" fill="#F0821E"/>
+    <rect x="318" y="398" width="14" height="52" rx="3" fill="#FFFFFF"/>
+    <rect x="318" y="398" width="30" height="12" rx="3" fill="#FFFFFF"/>
+    <rect x="318" y="438" width="30" height="12" rx="3" fill="#FFFFFF"/>
+    <rect x="692" y="398" width="14" height="52" rx="3" fill="#FFFFFF"/>
+    <rect x="676" y="398" width="30" height="12" rx="3" fill="#FFFFFF"/>
+    <rect x="676" y="438" width="30" height="12" rx="3" fill="#FFFFFF"/>
+    <circle cx="452" cy="424" r="17" fill="#FFFFFF"/>
+    <circle cx="512" cy="424" r="17" fill="#FFFFFF"/>
+    <circle cx="572" cy="424" r="17" fill="#FFFFFF"/>
+  </g>
+</svg>

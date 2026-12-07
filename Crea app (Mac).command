@@ -27,7 +27,7 @@ fi
 
 "$PY" -m PyInstaller --noconfirm --windowed --name "$NOME" \
   --osx-bundle-identifier it.diegodallago.anonimizzatoreai \
-  --icon "$DIR/app/icona.png" \
+  --icon "$DIR/app/icona.icns" --add-data "$DIR/app/icona.png:." \
   --paths "$DIR/app" \
   --collect-all pymupdf --collect-all tkinterdnd2 --collect-all ocrmac \
   --collect-all onnxruntime --collect-all tokenizers \

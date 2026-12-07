@@ -671,11 +671,22 @@ class App:
         self.coda = queue.Queue()
         self.lavoro_in_corso = False
         self._stile()
+        self._icona_finestra()
         self._costruisci()
         self.root.after(100, self._leggi_coda)
         threading.Thread(target=self._carica_motori, daemon=True).start()
 
     # ------------------------------------------------------------ UI
+    def _icona_finestra(self):
+        base = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
+        f = base / "icona.png"
+        if f.exists():
+            try:
+                self._img_icona = tk.PhotoImage(file=str(f)).subsample(4, 4)
+                self.root.iconphoto(True, self._img_icona)
+            except Exception:
+                pass
+
     def _stile(self):
         st = ttk.Style()
         if sys.platform not in ("darwin",):

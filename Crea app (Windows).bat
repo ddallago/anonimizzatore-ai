@@ -20,7 +20,7 @@ cd /d "%BUILD%"
 set "EXTRA="
 if exist "%DIR%app\modelli\rizzo-pii\model_int8.onnx" set EXTRA=--add-data "%DIR%app\modelli;modelli"
 
-"%PY%" -m PyInstaller --noconfirm --windowed --name "Anonimizzatore AI" --icon "%DIR%app\icona.png" --paths "%DIR%app" --collect-all pymupdf --collect-all tkinterdnd2 --collect-all rapidocr_onnxruntime --collect-all onnxruntime --collect-all tokenizers --hidden-import fitz %EXTRA% --distpath "%BUILD%\dist" --workpath "%BUILD%\work" --specpath "%BUILD%" "%DIR%app\anonimizzatore.py"
+"%PY%" -m PyInstaller --noconfirm --windowed --name "Anonimizzatore AI" --icon "%DIR%app\icona.ico" --add-data "%DIR%app\icona.png;." --paths "%DIR%app" --collect-all pymupdf --collect-all tkinterdnd2 --collect-all rapidocr_onnxruntime --collect-all onnxruntime --collect-all tokenizers --hidden-import fitz %EXTRA% --distpath "%BUILD%\dist" --workpath "%BUILD%\work" --specpath "%BUILD%" "%DIR%app\anonimizzatore.py"
 if errorlevel 1 (echo ERRORE nella creazione dell'app & pause & exit /b 1)
 
 if exist "%OUT%\Anonimizzatore AI" rmdir /s /q "%OUT%\Anonimizzatore AI"

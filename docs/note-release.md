@@ -16,6 +16,7 @@ Il database con i dati veri (`anonimizzatore.db`) viene creato accanto all'app e
 
 ## Novità della 1.3.1
 
+- Nuova icona: una figura anonima con la fascia arancione del codice sugli occhi.
 - Nuovo link **★ Versione Pro** in alto a destra: mostra cosa ci sarà nella versione Pro (anonimizzazione massiva, profili per reparto, plugin per Claude Desktop, database cifrato, app firmate, assistenza) e apre una email già pronta per richiederla.
 
 ## Novità della 1.3
