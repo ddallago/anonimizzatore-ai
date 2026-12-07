@@ -18,6 +18,12 @@ Il database con i dati veri (`anonimizzatore.db`) viene creato accanto all'app e
 
 - Nuova icona: una figura anonima con la fascia arancione del codice sugli occhi.
 - Riconoscimento di nomi e codici più affidabile: fissata la versione di onnxruntime (1.29.0). Con le versioni successive il modello sbagliava su alcune frasi, per esempio trovava solo il cognome. Chi usa la versione script reinstalla le librerie da solo al primo avvio.
+- Stessa persona o azienda = stesso codice: "Marco Bettinardi", "Sig. Bettinardi" e "M. Bettinardi" diventano tutti `[PERSONA_002]`; un'azienda con e senza S.r.l./S.p.A. ha un solo codice. Le varianti vengono ricordate anche per i file successivi.
+- Riconosciuti dall'etichetta anche quando il numero non supera i controlli: P.IVA, IBAN, BIC, codice SDI.
+- Nuovi dati nascosti: siti web, indirizzi IP, nomi utente e password, data e luogo di nascita.
+- Aziende riconosciute dalla parola iniziale (Calzaturificio, Conceria, Atelier, Banca, Studio…).
+- Meno errori di categoria: niente più targhe inventate (es. "AS/400") o siti scambiati per email; i codici non vengono più tagliati a metà.
+- Testo: un indirizzo non si "mangia" più la riga successiva (prima un titolo come "6. TEAM DI PROGETTO" finiva attaccato alla riga sopra).
 - Nuovo link **★ Versione Pro** in alto a destra: mostra cosa ci sarà nella versione Pro (anonimizzazione massiva, profili per reparto, plugin per Claude Desktop, database cifrato, app firmate, assistenza) e apre una email già pronta per richiederla.
 
 ## Novità della 1.3

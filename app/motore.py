@@ -48,7 +48,8 @@ def mailto_pro():
     return "mailto:%s?subject=%s&body=%s" % (EMAIL_PRO, quote(oggetto), quote("\r\n".join(righe)))
 
 TIPI = ["PERSONA", "AZIENDA", "EMAIL", "TELEFONO", "IBAN", "CF", "PIVA",
-        "CARTA", "INDIRIZZO", "LUOGO", "TARGA", "DOCUMENTO", "ALTRO", "ZONA"]
+        "CARTA", "INDIRIZZO", "LUOGO", "TARGA", "DOCUMENTO", "ALTRO", "ZONA",
+        "SITO", "ACCESSO", "DATA_NASCITA", "LUOGO_NASCITA"]
 TIPI_DATI = [t for t in TIPI if t != "ZONA"]   # ZONA = area di pagina sostituita da un codice
 
 EST_TESTO = {".txt", ".md", ".csv", ".tsv", ".json", ".xml", ".html", ".htm",
@@ -211,6 +212,9 @@ class Archivio:
             entita_id INTEGER PRIMARY KEY REFERENCES entita(id) ON DELETE CASCADE,
             doc_origine TEXT, pagina INTEGER,
             x0 REAL, y0 REAL, x1 REAL, y1 REAL, unita TEXT, png BLOB);
+        CREATE TABLE IF NOT EXISTS alias(
+            chiave TEXT PRIMARY KEY, forma TEXT NOT NULL,
+            entita_id INTEGER REFERENCES entita(id) ON DELETE CASCADE);
         CREATE TABLE IF NOT EXISTS regioni_immagine(
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             doc_id INTEGER REFERENCES documenti(id) ON DELETE CASCADE,
@@ -222,7 +226,22 @@ class Archivio:
     # --- entita
     def entita_per_chiave(self, k):
         r = self.con.execute("SELECT id,tipo,token,valore FROM entita WHERE chiave=?", (k,)).fetchone()
+        if r is None:
+            r = self.con.execute("SELECT e.id,e.tipo,e.token,e.valore FROM alias a JOIN entita e "
+                                 "ON e.id = a.entita_id WHERE a.chiave=?", (k,)).fetchone()
         return r
+
+    def aggiungi_alias(self, eid, forma):
+        """Variante dello stesso dato (es. 'Bettinardi' per 'Marco Bettinardi'): stesso codice anche nei file dopo."""
+        k = chiave(forma)
+        if not k or self.con.execute("SELECT 1 FROM entita WHERE chiave=?", (k,)).fetchone():
+            return
+        self.con.execute("INSERT OR IGNORE INTO alias(chiave, forma, entita_id) VALUES(?,?,?)", (k, norm(forma), eid))
+        self.con.commit()
+
+    def alias_noti(self):
+        """(forma, tipo) delle varianti salvate."""
+        return self.con.execute("SELECT a.forma, e.tipo FROM alias a JOIN entita e ON e.id = a.entita_id").fetchall()
 
     def ottieni_o_crea(self, tipo, valore):
         valore = norm(valore)
@@ -405,9 +424,9 @@ _MAI = "A-ZÀ-ÖØ-Þ"
 _MIN = "a-zà-öø-ÿ"
 RE_INDIRIZZO = re.compile(
     r"(?<![\w])(?i:via|viale|v\.le|piazza|p\.zza|piazzale|corso|c\.so|largo|vicolo|strada|"
-    r"contr[aà]'?|contrada|localit[aà]|loc\.|borgo|lungo\w+|stradella|galleria)\s+"
-    r"(?:[" + _MAI + r"0-9][\w'’.]*\s+|(?:d[ei]|del|della|dei|degli|delle|dell'|di|da|san|santa|s\.)\s*){0,6}"
-    r"[" + _MAI + r"0-9][\w'’.]*\s*,?\s*(?:n\.?\s*)?\d{1,4}\s?[A-Za-z]?(?:/[A-Za-z0-9]{1,3})?(?![\w])")
+    r"contr[aà]'?|contrada|localit[aà]|loc\.|borgo|lungo\w+|stradella|galleria)[ \t]+"
+    r"(?:[" + _MAI + r"0-9][\w'’]*\.?[ \t]+|(?:d[ei]|del|della|dei|degli|delle|dell'|di|da|san|santa|s\.)[ \t]*){0,6}"
+    r"[" + _MAI + r"0-9][\w'’]*[ \t]*,?[ \t]*(?:n\.?[ \t]*)?\d{1,4}\s?[A-Za-z]?(?:/[A-Za-z0-9]{1,3})?(?![\w])")
 SUFFISSI_AZ = (r"S\.?\s?r\.?\s?l\.?(?:\s?s\.?)?|S\.?\s?p\.?\s?A\.?|S\.?\s?n\.?\s?c\.?|S\.?\s?a\.?\s?s\.?|"
                r"S\.?\s?s\.?|S\.?\s?a\.?\s?p\.?\s?a\.?|Soc\.?\s?Coop\.?(?:\s?a\s?r\.?\s?l\.?)?|"
                r"s\.?c\.?a\.?r\.?l\.?|Ltd\.?|LLC|GmbH|Inc\.?|S\.?A\.?|AG|SE|BV|NV|Sagl")
@@ -422,6 +441,106 @@ RE_ETICHETTA_PERSONA = re.compile(
     r"(?i:nome\s+e\s+cognome|cognome\s+e\s+nome|nominativo|referente|intestatario|"
     r"titolare|legale\s+rappresentante|firmato|attn\.?|alla\s+c\.a\.?|c\.a\.)\s*[:\-]?\s*"
     r"([" + _MAI + r"][" + _MIN + r"'’\-]+(?:[ \t]+[" + _MAI + r"][" + _MIN + r"'’\-]+){1,3})")
+
+# --- dati riconosciuti dall'etichetta che li precede (anche se il numero non supera il controllo)
+RE_PIVA_ETICHETTA = re.compile(
+    r"(?i:partita\s+iva|p\.?\s?iva|c\.?\s?f\.?\s+e\s+p\.?\s?iva|p\.?\s?iva\s+e\s+c\.?\s?f\.?|cod(?:ice)?\.?\s+fiscale|c\.?\s?f\.?)"
+    r"\s*[:.]?\s*((?:IT\s?)?\d{11})(?!\d)")
+RE_IBAN_ETICHETTA = re.compile(r"(?i:iban)\s*[:.]?\s*([A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]{1,4}){3,8})(?![A-Z0-9])")
+RE_BIC = re.compile(r"(?i:bic|swift)(?:\s*/\s*(?i:swift))?\s*[:.]?\s*([A-Z]{6}[A-Z0-9]{2,5})(?![A-Za-z0-9])")
+RE_SDI = re.compile(r"(?i:codice\s+sdi|codice\s+destinatario|cod\.?\s+sdi|sdi)\s*[:.]?\s*([A-Z0-9]{7})(?![A-Za-z0-9])")
+RE_SITO = re.compile(r"(?<![\w@.])(?:https?://)?(?:www\.)[\w\-]+(?:\.[\w\-]+)*\.[a-z]{2,}(?:/[\w\-./?=&%#]*)?", re.I)
+RE_IP = re.compile(r"(?<![\d.])(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)(?![\d.])")
+RE_ACCESSO = re.compile(
+    r"(?i:utente(?:\s+(?:amministratore|admin|di\s+accesso))?|username|user\s?name|user|login|password|pwd|passcode|pin)"
+    r"(?:\s*[:=]\s*[\"“'«]?|\s+[\"“'«])([^\s\"”'»,;]{2,60})")
+_DATA_NASC = r"(\d{1,2}[/.\-]\d{1,2}[/.\-]\d{2,4}|\d{1,2}\s+(?i:gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)\s+\d{4})"
+RE_NASCITA_DATA = re.compile(
+    r"(?i:nat[oa](?:\s+a\s+[^,\n]{1,40}?(?:\s+\([A-Z]{2}\))?)?\s+(?:il\s+)?|data\s+di\s+nascita\s*[:\-]?\s*|nascita\s*[:\-]\s*)"
+    + _DATA_NASC)
+RE_NASCITA_LUOGO = re.compile(
+    r"(?i:nat[oa]\s+a\s+|luogo\s+di\s+nascita\s*[:\-]?\s*)([" + _MAI + r"][\w'’\-]+(?:[ \t]+(?:[" + _MAI
+    + r"][\w'’\-]+|di|del|sul|sull'|in))*)(?:\s+\([A-Z]{2}\))?(?=\s+(?i:il)\s|\s*[,;.\n]|\s+\()")
+# aziende riconoscibili dalla parola iniziale (anche senza S.r.l.)
+PAROLE_AZIENDA = (r"Calzaturificio|Conceria|Pellami|Pelletterie|Maison|Atelier|Officine|Officina|Studio|Banca|"
+                  r"Gruppo|Industria|Industrie|Tessitura|Maglificio|Lanificio|Cantina|Cantine|Azienda|Ditta|"
+                  r"Fonderia|Tipografia|Farmacia|Laboratorio|Consorzio|Cooperativa|Fondazione|Associazione|"
+                  r"Mobilificio|Salumificio|Caseificio|Oleificio|Pastificio|Autotrasporti|Trasporti|Costruzioni|"
+                  r"Impresa|Agenzia|Istituto|Hotel|Albergo|Ristorante|Clinica|Poliambulatorio|Edilizia")
+RE_AZIENDA_PAROLA = re.compile(
+    r"(?<![\w])(?:" + PAROLE_AZIENDA + r")(?:[ \t]+(?:di|de|del|della|delle|dei|&)?[ \t]*[" + _MAI
+    + r"][\w&'’\-]+){1,3}(?:[ \t]*,?[ \t]+(?:" + SUFFISSI_AZ + r"))?(?![\w])")
+_TITOLI_PERSONA = r"(?:Sig\.(?:ra|na)?|Dott\.(?:ssa)?|Dr\.(?:ssa)?|Ing\.|Avv\.|Arch\.|Geom\.|Rag\.|Prof\.(?:ssa)?|Mr\.|Mrs\.|Ms\.)"
+RE_SUFFISSO_FINALE = re.compile(r"[ \t]*,?[ \t]*(?:" + SUFFISSI_AZ + r")[ \t]*$")
+_PARTICELLE = {"de", "di", "da", "del", "dal", "della", "dalla", "lo", "la", "van", "von", "dei", "degli"}
+
+
+def _base_azienda(valore):
+    """'Officine Digitali Brentella S.r.l.' -> 'Officine Digitali Brentella'."""
+    return RE_SUFFISSO_FINALE.sub("", valore).strip(" ,")
+
+
+def _cognome(valore):
+    parole = valore.split()
+    if len(parole) < 2:
+        return None
+    c = [parole[-1]]
+    if len(parole) >= 3 and parole[-2].lower() in _PARTICELLE:
+        c.insert(0, parole[-2])
+    return " ".join(c)
+
+
+def _unisci(risultato, k_da, k_a):
+    if k_da == k_a or k_da not in risultato or k_a not in risultato:
+        return
+    a, d = risultato[k_a], risultato.pop(k_da)
+    a["forme"] |= d["forme"] | {d["valore"]}
+    a["conteggio"] += d["conteggio"]
+
+
+def _unifica(risultato):
+    """Stessa entita' = stesso codice: azienda con e senza S.r.l./S.p.A., persona con nome e cognome,
+    solo cognome o iniziale e cognome (se il cognome e' di una sola persona del documento)."""
+    # aziende
+    for k, r in list(risultato.items()):
+        if k not in risultato or r["tipo"] != "AZIENDA":
+            continue
+        base = _base_azienda(r["valore"])
+        if not base or len(base) < 4:
+            continue
+        kb = chiave(base)
+        for k2, r2 in list(risultato.items()):
+            if k2 != k and k2 in risultato and chiave(_base_azienda(r2["valore"])) == kb:
+                lungo, corto = (k, k2) if len(r["valore"]) >= len(r2["valore"]) else (k2, k)
+                if risultato[lungo]["tipo"] != "AZIENDA":
+                    risultato[lungo]["tipo"] = "AZIENDA"
+                _unisci(risultato, corto, lungo)
+                if lungo != k:
+                    break
+    # persone
+    complete = {}
+    for k, r in risultato.items():
+        if r["tipo"] == "PERSONA":
+            c = _cognome(r["valore"])
+            if c and not re.fullmatch(r"[" + _MAI + r"]\.", r["valore"].split()[0]):
+                complete.setdefault(chiave(c), []).append(k)
+    for k, r in list(risultato.items()):
+        if k not in risultato or r["tipo"] not in ("PERSONA", "AZIENDA"):
+            continue
+        v = r["valore"]
+        parole = v.split()
+        if r["tipo"] == "AZIENDA" and not (len(parole) == 2 and re.fullmatch(r"[" + _MAI + r"]\.", parole[0])):
+            continue
+        cand = None
+        if len(parole) == 1:
+            cand = complete.get(chiave(v))
+        elif len(parole) == 2 and re.fullmatch(r"[" + _MAI + r"]\.", parole[0]):
+            lista = complete.get(chiave(parole[1])) or []
+            cand = [x for x in lista if risultato.get(x) and
+                    risultato[x]["valore"][:1].upper() == parole[0][0].upper()]
+        if cand and len(cand) == 1 and cand[0] != k:
+            _unisci(risultato, k, cand[0])
+
 
 STOP_INIZIO = {s.casefold() for s in (
     "La", "Il", "Lo", "Gli", "Le", "I", "L'", "Un", "Una", "Uno", "Ditta", "Società", "Societa",
@@ -595,6 +714,13 @@ def _ner(testo):
             continue
         if tipo in ("PERSONA", "AZIENDA") and not re.search("[" + _MAI + "]", t):
             continue
+        if tipo in ("DOCUMENTO", "TARGA", "CF", "PIVA", "IBAN"):
+            while s > 0 and (testo[s - 1].isalnum() or (testo[s - 1] in "/-" and s > 1 and testo[s - 2].isalnum())):
+                s -= 1
+            while e < len(testo) and (testo[e].isalnum() or (testo[e] in "/-" and e + 1 < len(testo)
+                                                               and testo[e + 1].isalnum())):
+                e += 1
+            t = testo[s:e]
         if not _ner_valido(tipo, t):
             continue
         out.append((s, e, tipo, t))
@@ -617,9 +743,14 @@ def _ner_valido(tipo, t):
         return 13 <= len(cifre) <= 19 and _luhn_ok(cifre)
     if tipo == "TELEFONO":
         return len(cifre) >= 6
+    if tipo == "TARGA":
+        # targhe italiane: auto AA000AA, moto AA00000, rimorchi XA000AA
+        return bool(re.fullmatch(r"[A-Za-z]{2}\d{3}[A-Za-z]{2}|[A-Za-z]{2}\d{5}", compatto))
+    if tipo == "EMAIL":
+        return "@" in t
     if tipo == "DOCUMENTO":
         # documenti d'identita' e patenti hanno lettere e cifre; numeri fattura/ordine no
-        return len(compatto) >= 5 and bool(re.search(r"[A-Za-z]", compatto)) and bool(re.search(r"\d", compatto))
+        return len(compatto) >= 6 and bool(re.search(r"[A-Za-z]", compatto)) and bool(re.search(r"\d", compatto))
     return True
 
 
@@ -641,6 +772,8 @@ def rileva(testo, archivio, usa_ner=True):
     for _, _, tipo, valore, _ in archivio.tutte_entita():
         if tipo != "ZONA":
             noti.setdefault(chiave(valore), (valore, tipo))
+    for forma, tipo in archivio.alias_noti():
+        noti.setdefault(chiave(forma), (forma, tipo))
     rx = regex_termini([v[0] for v in noti.values()])
     if rx:
         for m in rx.finditer(testo):
@@ -649,6 +782,28 @@ def rileva(testo, archivio, usa_ner=True):
                 add(m.start(), m.end(), info[1], m.group(0), 0)
 
     # 2. dati strutturati
+    # 2a. dati riconosciuti dall'etichetta (P.IVA, IBAN, BIC, codice SDI), siti, IP, utenti e password,
+    #     data e luogo di nascita, aziende riconoscibili dalla parola iniziale
+    for m in RE_PIVA_ETICHETTA.finditer(testo):
+        add(m.start(1), m.end(1), "PIVA", m.group(1), 1)
+    for m in RE_IBAN_ETICHETTA.finditer(testo):
+        add(m.start(1), m.end(1), "IBAN", m.group(1), 1)
+    for m in RE_BIC.finditer(testo):
+        add(m.start(1), m.end(1), "ALTRO", m.group(1), 1)
+    for m in RE_SDI.finditer(testo):
+        add(m.start(1), m.end(1), "ALTRO", m.group(1), 1)
+    for m in RE_SITO.finditer(testo):
+        add(m.start(), m.end(), "SITO", m.group(0).rstrip(".,;"), 1)
+    for m in RE_IP.finditer(testo):
+        add(m.start(), m.end(), "ACCESSO", m.group(0), 1)
+    for m in RE_ACCESSO.finditer(testo):
+        add(m.start(1), m.end(1), "ACCESSO", m.group(1), 1)
+    for m in RE_NASCITA_DATA.finditer(testo):
+        add(m.start(1), m.end(1), "DATA_NASCITA", m.group(1), 1)
+    for m in RE_NASCITA_LUOGO.finditer(testo):
+        add(m.start(1), m.end(1), "LUOGO_NASCITA", m.group(1), 1)
+    for m in RE_AZIENDA_PAROLA.finditer(testo):
+        add(m.start(), m.end(), "AZIENDA", m.group(0), 3)
     for m in RE_EMAIL.finditer(testo):
         add(m.start(), m.end(), "EMAIL", m.group(0), 1)
     for m in RE_IBAN.finditer(testo):
@@ -712,6 +867,7 @@ def rileva(testo, archivio, usa_ner=True):
         r = risultato.setdefault(k, {"tipo": tipo, "valore": norm(txt), "forme": set(), "conteggio": 0})
         r["forme"].add(txt)
         r["conteggio"] += 1
+    _unifica(risultato)
     # token gia' esistente?
     for k, r in risultato.items():
         ex = archivio.entita_per_chiave(k)
@@ -732,6 +888,10 @@ class Piano:
         for k, r in entita_scelte.items():
             eid, tipo, tok, val = archivio.ottieni_o_crea(r["tipo"], r["valore"])
             self.mappa[k] = (tok, eid)
+            for f in set(r["forme"]) | {r["valore"]}:
+                self.mappa.setdefault(chiave(f), (tok, eid))
+                if chiave(f) != chiave(val):
+                    archivio.aggiungi_alias(eid, f)
             forme.extend(r["forme"])
             forme.append(r["valore"])
         self.regex = regex_termini(forme)
