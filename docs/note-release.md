@@ -14,6 +14,10 @@
 
 Il database con i dati veri (`anonimizzatore.db`) viene creato accanto all'app e non esce mai dal computer. Non condividerlo.
 
+## Novità della 1.3.1
+
+- Nuovo link **★ Versione Pro** in alto a destra: mostra cosa ci sarà nella versione Pro (anonimizzazione massiva, profili per reparto, plugin per Claude Desktop, database cifrato, app firmate, assistenza) e apre una email già pronta per richiederla.
+
 ## Novità della 1.3
 
 - Riconoscimento automatico di nomi, aziende, indirizzi, targhe e documenti con il modello locale Rizzo-PII (licenza MIT), al posto di spaCy.

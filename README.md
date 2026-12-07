@@ -94,6 +94,11 @@ La prima volta installa le librerie e scarica il modello (circa 300 MB): ci vogl
 Per creare l'app da soli: `Crea app (Mac).command` e `Crea app (Windows).bat`.
 Le app delle Releases sono compilate in automatico da GitHub Actions (`.github/workflows/compila.yml`).
 
+## Versione Pro
+
+Per le aziende che passano all'AI molti documenti è in preparazione una versione Pro: anonimizzazione e ripristino massivi, profili per reparto (HR, amministrazione, produzione), plugin per Claude Desktop che anonimizza sul computer prima di passare i dati a Claude, database cifrato, app firmate e assistenza.
+Nell'app: link **★ Versione Pro** in alto a destra, oppure scrivi a info@diegodallago.it.
+
 ## Licenza
 
 Software libero con licenza **[AGPL-3.0](LICENSE)**. Puoi usarlo, studiarlo, modificarlo e distribuirlo; se distribuisci una versione modificata, o la offri come servizio in rete, devi rendere disponibile anche il suo codice sorgente con la stessa licenza.

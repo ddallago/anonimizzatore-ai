@@ -20,7 +20,32 @@ import unicodedata
 from pathlib import Path
 
 APP_NOME = "Anonimizzatore AI"
-VERSIONE = "1.3"
+VERSIONE = "1.3.1"
+
+# ---- versione Pro: richiesta via email (la versione gratuita resta completa per un file alla volta)
+EMAIL_PRO = "info@diegodallago.it"
+PRO_CARATTERISTICHE = [
+    ("Anonimizzazione e ripristino massivi", "cartelle intere e lotti di file in un colpo solo, con il resoconto di cosa è stato trovato"),
+    ("Profili per reparto", "per HR, amministrazione e produzione decidi quali dati nascondere, compresi quelli aziendali come stipendi, codici articolo, ricette e prezzi"),
+    ("Plugin per Claude Desktop", "anonimizza sul tuo computer e passa a Claude solo la versione anonimizzata; il ripristino resta in locale"),
+    ("Database cifrato con password", "la mappa dei dati veri è protetta anche se il computer o la cartella finiscono in mani sbagliate"),
+    ("App firmate", "installazione su Mac e Windows senza avvisi di sicurezza"),
+    ("Assistenza", "installazione, configurazione dei profili e supporto per la tua azienda"),
+]
+
+
+def mailto_pro():
+    """Link mailto per chiedere la versione Pro, con oggetto e testo gia' compilati."""
+    import platform
+    from urllib.parse import quote
+    righe = ["Buongiorno,", "",
+             "vorrei ricevere informazioni sulla versione Pro di %s." % APP_NOME, "",
+             "Mi interessano in particolare:"]
+    righe += ["- %s: %s" % (t, d) for t, d in PRO_CARATTERISTICHE]
+    righe += ["", "Azienda:", "Nome e ruolo:", "Telefono:", "Quante persone la userebbero:", "",
+              "(Versione in uso: %s %s, %s)" % (APP_NOME, VERSIONE, platform.system() or "sistema sconosciuto")]
+    oggetto = "Richiesta versione Pro - %s" % APP_NOME
+    return "mailto:%s?subject=%s&body=%s" % (EMAIL_PRO, quote(oggetto), quote("\r\n".join(righe)))
 
 TIPI = ["PERSONA", "AZIENDA", "EMAIL", "TELEFONO", "IBAN", "CF", "PIVA",
         "CARTA", "INDIRIZZO", "LUOGO", "TARGA", "DOCUMENTO", "ALTRO", "ZONA"]

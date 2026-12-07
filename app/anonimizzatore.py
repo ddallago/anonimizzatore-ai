@@ -602,6 +602,64 @@ class FinestraRevisione(tk.Toplevel):
         self.destroy()
 
 
+# ======================================================================= versione Pro
+class FinestraPro(tk.Toplevel):
+    """Mostra le caratteristiche della versione Pro e apre una email gia' compilata."""
+
+    def __init__(self, master):
+        super().__init__(master)
+        self.title("%s Pro" % M.APP_NOME)
+        self.resizable(False, False)
+        self.transient(master)
+        box = ttk.Frame(self, padding=22)
+        box.pack(fill="both", expand=True)
+        ttk.Label(box, text="%s Pro" % M.APP_NOME, style="Titolo.TLabel").pack(anchor="w")
+        ttk.Label(box, text="Per le aziende che passano all'AI molti documenti, ogni giorno. In arrivo: "
+                           "scrivimi per averla tra i primi o provarla nella tua azienda.", wraplength=500,
+                  foreground="#555").pack(anchor="w", pady=(2, 14))
+        for titolo, descr in M.PRO_CARATTERISTICHE:
+            r = ttk.Frame(box)
+            r.pack(fill="x", anchor="w", pady=3)
+            ttk.Label(r, text="\u2713", foreground="#1F7A4D", font=("", 12, "bold")).pack(side="left", anchor="n")
+            t = ttk.Frame(r)
+            t.pack(side="left", fill="x", padx=(8, 0))
+            ttk.Label(t, text=titolo, font=("", 12, "bold")).pack(anchor="w")
+            ttk.Label(t, text=descr, wraplength=460, foreground="#444").pack(anchor="w")
+        ttk.Label(box, text="La versione gratuita resta completa per un file alla volta.",
+                  foreground="#555").pack(anchor="w", pady=(16, 10))
+        bt = ttk.Frame(box)
+        bt.pack(fill="x")
+        ttk.Button(bt, text="Scrivimi per la versione Pro", style="Grande.TButton",
+                   command=self._scrivi).pack(side="left")
+        ttk.Button(bt, text="Chiudi", command=self.destroy).pack(side="right")
+        ttk.Label(box, text="Si apre il programma di posta con il messaggio pronto per %s" % M.EMAIL_PRO,
+                  foreground="#777").pack(anchor="w", pady=(10, 0))
+
+    def _scrivi(self):
+        import webbrowser
+        url = M.mailto_pro()
+        try:
+            ok = webbrowser.open(url)
+        except Exception:
+            ok = False
+        if not ok:
+            try:
+                if sys.platform == "darwin":
+                    subprocess.Popen(["open", url])
+                elif sys.platform.startswith("win"):
+                    os.startfile(url)  # noqa
+                else:
+                    subprocess.Popen(["xdg-open", url])
+                ok = True
+            except Exception:
+                ok = False
+        if not ok:
+            self.clipboard_clear()
+            self.clipboard_append(M.EMAIL_PRO)
+            messagebox.showinfo("Versione Pro", "Non trovo un programma di posta. Scrivi a %s "
+                                "(indirizzo copiato negli appunti)." % M.EMAIL_PRO, parent=self)
+
+
 # ======================================================================= app
 class App:
     def __init__(self):
@@ -636,6 +694,10 @@ class App:
             side="left", pady=(6, 0))
         self.lbl_motori = ttk.Label(top, text="Caricamento motori...", foreground="#555")
         self.lbl_motori.pack(side="right")
+        pro = tk.Label(top, text="\u2605 Versione Pro", fg="#1F3B73", cursor="hand2",
+                       font=("", 12, "bold underline"))
+        pro.pack(side="right", padx=(0, 18), pady=(4, 0))
+        pro.bind("<Button-1>", lambda e: FinestraPro(self.root))
 
         self.nb = ttk.Notebook(self.root)
         self.nb.pack(fill="both", expand=True, padx=16, pady=(0, 14))
