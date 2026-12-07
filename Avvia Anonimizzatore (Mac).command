@@ -3,7 +3,7 @@
 DIR="$(cd "$(dirname "$0")" && pwd)"
 APP="$DIR/app"
 VENV="$HOME/.venvs/anonimizzatore-ai"
-STAMP="$VENV/.installato-v13"
+STAMP="$VENV/.installato-v131"
 LOG="$HOME/Library/Logs/AnonimizzatoreAI.log"
 
 trova_python() {

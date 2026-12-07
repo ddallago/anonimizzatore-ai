@@ -17,6 +17,7 @@ Il database con i dati veri (`anonimizzatore.db`) viene creato accanto all'app e
 ## Novità della 1.3.1
 
 - Nuova icona: una figura anonima con la fascia arancione del codice sugli occhi.
+- Riconoscimento di nomi e codici più affidabile: fissata la versione di onnxruntime (1.29.0). Con le versioni successive il modello sbagliava su alcune frasi, per esempio trovava solo il cognome. Chi usa la versione script reinstalla le librerie da solo al primo avvio.
 - Nuovo link **★ Versione Pro** in alto a destra: mostra cosa ci sarà nella versione Pro (anonimizzazione massiva, profili per reparto, plugin per Claude Desktop, database cifrato, app firmate, assistenza) e apre una email già pronta per richiederla.
 
 ## Novità della 1.3

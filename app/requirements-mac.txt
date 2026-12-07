@@ -3,6 +3,6 @@ lxml
 pillow
 ocrmac
 tkinterdnd2
-onnxruntime
+onnxruntime==1.29.0
 tokenizers
 numpy

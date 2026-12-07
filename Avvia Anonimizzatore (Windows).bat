@@ -3,7 +3,7 @@ REM Anonimizzatore AI - avvio su Windows (doppio clic)
 setlocal
 set "DIR=%~dp0"
 set "VENV=%LOCALAPPDATA%\AnonimizzatoreAI\venv"
-set "STAMP=%VENV%\installato-v13.txt"
+set "STAMP=%VENV%\installato-v131.txt"
 
 if exist "%STAMP%" if exist "%VENV%\Scripts\pythonw.exe" goto avvia
 
