@@ -1319,8 +1319,7 @@ def _inserisci(page, rect, testo):
         L = len(testo) * 0.55
     dim = min(rect.height * 0.82, rect.width / max(L, 0.1))
     dim = max(dim, 3.5)
-    page.insert_text(fitz.Point(rect.x0, rect.y1 - rect.height * 0.22), testo,
-                     fontsize=dim, fontname="helv", color=(0, 0, 0))
+    _scrivi(page, fitz.Point(rect.x0, rect.y1 - rect.height * 0.22), testo, dim, "helv", (0, 0, 0))
 
 
 class _El:
@@ -1355,9 +1354,40 @@ def _rgb(c):
 def _lunghezza(testo, font, size):
     import fitz
     try:
+        if _serve_unicode(testo):
+            return _font_obj(font).text_length(testo, fontsize=size)
         return fitz.get_text_length(testo, fontname=font, fontsize=size)
     except Exception:
         return len(testo) * size * 0.55
+
+
+_FONT_CACHE = {}
+
+
+def _font_obj(nome):
+    import fitz
+    if nome not in _FONT_CACHE:
+        _FONT_CACHE[nome] = fitz.Font(nome)
+    return _FONT_CACHE[nome]
+
+
+def _serve_unicode(testo):
+    # i font base14 senza incorporamento coprono solo Latin-1: per €, virgolette tipografiche ecc.
+    # serve la versione incorporata dello stesso carattere
+    return any(ord(c) > 255 for c in testo)
+
+
+def _scrivi(page, punto, testo, size, font, colore, rotate=0):
+    if _serve_unicode(testo):
+        alias = "U" + font
+        if alias not in getattr(page, "_font_incorporati", set()):
+            page.insert_font(fontname=alias, fontbuffer=_font_obj(font).buffer)
+            try:
+                page._font_incorporati = getattr(page, "_font_incorporati", set()) | {alias}
+            except Exception:
+                pass
+        font = alias
+    page.insert_text(punto, testo, fontsize=size, fontname=font, color=colore, rotate=rotate)
 
 
 def _riscrivi_pagina(page, regex, fn):
@@ -1401,8 +1431,7 @@ def _riscrivi_pagina(page, regex, fn):
                 for sp, e in riga:
                     t = e.text.replace("\n", "")
                     if t:
-                        page.insert_text(sp["origin"], t, fontsize=sp["size"], fontname=_font_base14(sp),
-                                         color=_rgb(sp["color"]), rotate=ang)
+                        _scrivi(page, sp["origin"], t, sp["size"], _font_base14(sp), _rgb(sp["color"]), ang)
                 continue
             # ostacolo a destra (altra riga sulla stessa altezza)
             limite = destra_pagina
@@ -1441,8 +1470,7 @@ def _riscrivi_pagina(page, regex, fn):
                 else:
                     x = max(x + gap, sp["origin"][0]) if not cambiato and fattore == 1.0 else x + gap
                 if t:
-                    page.insert_text(fitz.Point(x, sp["origin"][1]), t, fontsize=size,
-                                     fontname=font, color=_rgb(sp["color"]))
+                    _scrivi(page, fitz.Point(x, sp["origin"][1]), t, size, font, _rgb(sp["color"]))
                 x += w
     return n
 

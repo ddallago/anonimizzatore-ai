@@ -9,6 +9,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: compila
+  cancel-in-progress: false
+
 env:
   TAG_MODELLO: modello-rizzo-pii-int8
 
